@@ -1,13 +1,13 @@
 /* Weather tiles as individual widgets: UV index, Sunrise and sunset, Wind, Feels like, Humidity, Pressure.
    Each one is switched on or off in Settings > Widgets (all start switched off) and can be reordered there.
    They also stay in the weather menu. Tapping one opens the weather menu.
-   All switched-on tiles share one full-width strip of compact tiles (placed where the first tile sits in the order) that fills each row with no gaps.
+   All switched-on tiles share one strip of compact tiles (placed where the first tile sits in the order). The strip is sized to exactly fill the rest of its row, so it never leaves a hole.
    Add <script src="wxtiles.js"></script> AFTER weather.js. Uses the shared forecast request from weather.js. */
 (()=>{try{
 if(!window.wxTiles)return;
 const style=document.createElement('style');
 style.textContent=`
-.wtgrid{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:2.4vmin}
+.wtgrid{display:flex;flex-wrap:wrap;gap:2.4vmin}
 .wtgrid>.card{flex:1 1 170px}
 .card.wtw{cursor:pointer;min-height:0;min-width:0;padding:clamp(10px,2.4cqw,14px) clamp(12px,3cqw,16px);border-radius:24px}
 .card.wtw h2{font-size:12px;margin-bottom:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -73,7 +73,7 @@ ids.forEach(id=>{
 });
 save();
 
-/* after every layout, collect all tile widgets into one full-width strip so they never leave gaps */
+/* after every layout, collect all tile widgets into one strip */
 function group(){
   const box=document.getElementById('widgets');let strip=null;
   [...box.children].forEach(k=>{
@@ -83,9 +83,18 @@ function group(){
     }
   });
 }
+/* make the strip span exactly the rest of the row it starts in (same column maths as the main grid: 320px minimum), so no cell is left empty */
+function fit(){
+  const box=document.getElementById('widgets'),strip=box&&box.querySelector('.wtgrid');
+  if(!strip)return;
+  const cs=getComputedStyle(box),g=parseFloat(cs.columnGap)||0,cw=box.clientWidth-(parseFloat(cs.paddingLeft)||0)-(parseFloat(cs.paddingRight)||0);
+  const n=Math.max(1,Math.floor((cw+g)/(320+g))),pos=[...box.children].indexOf(strip)%n;
+  strip.style.gridColumn='span '+(pos?n-pos:n);
+}
 const baseLayout=layout;
-layout=function(){baseLayout.apply(this,arguments);group()};
+layout=function(){baseLayout.apply(this,arguments);group();fit()};
 layout();
+if(window.ResizeObserver)new ResizeObserver(fit).observe(document.getElementById('widgets'));else addEventListener('resize',fit);
 
 /* refresh the tile widgets: when the forecast changes, a different place is shown on the widget, or Settings closes */
 window.wxRefresh=()=>ids.forEach(id=>W[id]&&W[id].load&&W[id].load());
