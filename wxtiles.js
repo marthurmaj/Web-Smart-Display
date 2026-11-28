@@ -1,3 +1,5 @@
+Wxtiles
+ · JS
 /* Weather tiles as individual widgets: UV index, Sunrise and sunset, Wind, Feels like, Humidity, Pressure.
    Each one is switched on or off in Settings > Widgets (all start switched off) and can be reordered there.
    They also stay in the weather menu. Tapping one opens the weather menu.
@@ -7,6 +9,7 @@
 if(!window.wxTiles)return;
 const style=document.createElement('style');
 style.textContent=`
+.widgets{grid-auto-flow:row dense}
 .wtgrid{display:flex;flex-wrap:wrap;gap:2.4vmin}
 .wtgrid>.card{flex:1 1 170px}
 .card.wtw{cursor:pointer;min-height:0;min-width:0;padding:clamp(10px,2.4cqw,14px) clamp(12px,3cqw,16px);border-radius:24px}
@@ -30,7 +33,7 @@ style.textContent=`
 .card.wtw .wwd em{margin-top:1px}
 `;
 document.head.appendChild(style);
-
+ 
 /* id: [title shown on the card, name in Settings, tile kind] */
 const KINDS={
   wxuv:['UV index','Weather: UV index','uv'],
@@ -41,7 +44,7 @@ const KINDS={
   wxpres:['Pressure','Weather: Pressure','pressure']
 };
 const ids=Object.keys(KINDS);
-
+ 
 function make(id){
   const [title,,kind]=KINDS[id];
   const el=document.createElement('div');el.className='card wtw';
@@ -62,7 +65,7 @@ function make(id){
   el.load();
   return el;
 }
-
+ 
 /* register with the main app: names, builders, position in the order list, off by default */
 let pos=S.order.indexOf('weather')+1;
 ids.forEach(id=>{
@@ -72,7 +75,7 @@ ids.forEach(id=>{
   if(S.on[id]===undefined)S.on[id]=0;
 });
 save();
-
+ 
 /* after every layout, collect all tile widgets into one strip */
 function group(){
   const box=document.getElementById('widgets');let strip=null;
@@ -83,19 +86,22 @@ function group(){
     }
   });
 }
-/* make the strip span exactly the rest of the row it starts in (same column maths as the main grid: 320px minimum), so no cell is left empty */
+/* make the strip span exactly the rest of the row it starts in, so no cell is left empty.
+   The column count is read from the grid itself, so it always matches what the browser is actually using. */
 function fit(){
   const box=document.getElementById('widgets'),strip=box&&box.querySelector('.wtgrid');
   if(!strip)return;
-  const cs=getComputedStyle(box),g=parseFloat(cs.columnGap)||0,cw=box.clientWidth-(parseFloat(cs.paddingLeft)||0)-(parseFloat(cs.paddingRight)||0);
-  const n=Math.max(1,Math.floor((cw+g)/(320+g))),pos=[...box.children].indexOf(strip)%n;
-  strip.style.gridColumn='span '+(pos?n-pos:n);
+  const cs=getComputedStyle(box);
+  let n=cs.gridTemplateColumns.split(/\s+/).filter(t=>/^[\d.]+px$/.test(t)).length;
+  if(n<1){const g=parseFloat(cs.columnGap)||0,cw=box.clientWidth-(parseFloat(cs.paddingLeft)||0)-(parseFloat(cs.paddingRight)||0);n=Math.max(1,Math.floor((cw+g)/(320+g)))}
+  const pos=[...box.children].indexOf(strip)%n,want='span '+(pos?n-pos:n);
+  if(strip.style.gridColumn!==want)strip.style.gridColumn=want;
 }
 const baseLayout=layout;
-layout=function(){baseLayout.apply(this,arguments);group();fit()};
+layout=function(){baseLayout.apply(this,arguments);group();fit();requestAnimationFrame(fit)};
 layout();
-if(window.ResizeObserver)new ResizeObserver(fit).observe(document.getElementById('widgets'));else addEventListener('resize',fit);
-
+if(window.ResizeObserver)new ResizeObserver(fit).observe(document.getElementById('widgets'));addEventListener('resize',fit);addEventListener('orientationchange',()=>setTimeout(fit,300));
+ 
 /* refresh the tile widgets: when the forecast changes, a different place is shown on the widget, or Settings closes */
 window.wxRefresh=()=>ids.forEach(id=>W[id]&&W[id].load&&W[id].load());
 setInterval(window.wxRefresh,5*60*1000+2000);
@@ -103,3 +109,4 @@ const done=document.getElementById('close'),prev=done&&done.onclick;
 if(done)done.onclick=function(){if(prev)prev.apply(this,arguments);window.wxRefresh()};
 }catch(e){console.error(e);try{msg('Weather tiles error: '+e.message)}catch(x){}}
 })();
+ 
