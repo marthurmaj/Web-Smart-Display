@@ -1,5 +1,3 @@
-Wxtiles
- · JS
 /* Weather tiles as individual widgets: UV index, Sunrise and sunset, Wind, Feels like, Humidity, Pressure.
    Each one is switched on or off in Settings > Widgets (all start switched off) and can be reordered there.
    They also stay in the weather menu. Tapping one opens the weather menu.
@@ -109,4 +107,3 @@ const done=document.getElementById('close'),prev=done&&done.onclick;
 if(done)done.onclick=function(){if(prev)prev.apply(this,arguments);window.wxRefresh()};
 }catch(e){console.error(e);try{msg('Weather tiles error: '+e.message)}catch(x){}}
 })();
- 
